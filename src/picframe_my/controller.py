@@ -12,6 +12,8 @@ class Controller(controller.Controller):
     def __init__(self, model, viewer):
         super().__init__(model, viewer)
         self.__viewer.top_directory = model.top_directory
+        self.__looping = False
+        self.__stopped = False
         self.__directory_config = DirectoryConfig(model, viewer)
 
     def set_show_text(self, txt_key=None, val="ON"):
@@ -124,10 +126,16 @@ class Controller(controller.Controller):
     def text_is_on(self, txt_key):
         return not self.__viewer.hide_text and self.__viewer.text_is_on(txt_key)
 
-    def loop(self):  # TODO exit loop gracefully and call image_cache.stop()
+    def loop(self):
         # catch ctrl-c
         signal.signal(signal.SIGINT, self.__signal_handler)
+        self.__looping = True
+        try:
+            self.__loop()
+        finally:
+            self.__looping = False
 
+    def __loop(self):
         video_extended = False
         while self.keep_looping:
             time_delay = self.__model.time_delay
@@ -169,6 +177,24 @@ class Controller(controller.Controller):
             if video_playing:
                 video_extended = True
             self.__interface_peripherals.check_input()
+
+    def stop(self):
+        """Ends the loop. This can be called from any thread, or within the loop, so closing everything down is
+        left until it's called again after the loop has ended, see start.main()"""
+        self.keep_looping = False
+        if self.__looping or self.__stopped:
+            return
+        self.__stopped = True
+        steps = [self.__model.stop_image_chache,  # close db tidily (blocks till closed)
+                 self.__viewer.slideshow_stop]  # do this last
+        for interface in (self.__interface_http, self.__interface_mqtt, self.__interface_peripherals):
+            if interface:
+                steps.insert(0, interface.stop)
+        for step in steps:
+            try:
+                step()
+            except Exception as e:  # still do the others, otherwise threads left running prevent exit
+                self.__logger.warning("Error while stopping: %s", e)
 
     def start(self):
         self.__viewer.slideshow_start()

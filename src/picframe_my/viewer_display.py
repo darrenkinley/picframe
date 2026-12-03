@@ -6,6 +6,10 @@ from picframe.viewer_display import txt_to_bit
 from picframe_my.directory_config import TEXT_KEYS, is_inside
 
 
+class DisplayClosed(Exception):
+    pass
+
+
 def parse_show_text(txt):
     """Returns list of the text fields in txt, in the order they first appear"""
     txt = txt.lower()
@@ -114,3 +118,19 @@ class ViewerDisplay(viewer_display.ViewerDisplay):
         if side == 0:
             self.__textblocks[1] = None
         self.__textblocks[side] = block
+
+    def slideshow_start(self):
+        super().slideshow_start()
+        loop_running = self.__display.loop_running
+
+        def check_running():
+            if not loop_running():
+                raise DisplayClosed
+            return True
+        self.__display.loop_running = check_running
+
+    def slideshow_is_running(self, *args, **kwargs):
+        try:
+            return super().slideshow_is_running(*args, **kwargs)
+        except DisplayClosed:  # e.g. by escape key, so nothing can be loaded or drawn
+            return (False, False, False)

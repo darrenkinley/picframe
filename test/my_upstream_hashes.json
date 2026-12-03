@@ -5,6 +5,7 @@
  "controller.Controller.set_show_text": "77a4293ed6700eb8",
  "controller.Controller.shuffle": "c84b89f6fb4a7bad",
  "controller.Controller.start": "e0d4fe9464bd6617",
+ "controller.Controller.stop": "e8232d24d68bd44f",
  "controller.Controller.subdirectory": "2209d9cce60dea45",
  "controller.Controller.tags_filter": "748e12a84cac0325",
  "controller.Controller.text_is_on": "1158cd90d25ce817",
@@ -25,5 +26,7 @@
  "start.main": "e9231de51110450c",
  "viewer_display.ViewerDisplay.__init__": "c1efc9698c2928a6",
  "viewer_display.ViewerDisplay.__make_text": "b975183a7b4daa76",
- "viewer_display.ViewerDisplay.get_matting_images": "85835679fb88ae34"
+ "viewer_display.ViewerDisplay.get_matting_images": "85835679fb88ae34",
+ "viewer_display.ViewerDisplay.slideshow_is_running": "4e2bcbe768c9aa8b",
+ "viewer_display.ViewerDisplay.slideshow_start": "21f49bbdb849ccd9"
 }

@@ -14,9 +14,11 @@ def main():
     m = model.Model(args.configfile) if args.configfile else model.Model()
     v = viewer_display.ViewerDisplay(m.get_viewer_config())
     c = controller.Controller(m, v)
-    c.start()
-    c.loop()
-    c.stop()
+    try:
+        c.start()
+        c.loop()
+    finally:
+        c.stop()  # even if there was an error, otherwise threads left running prevent exit
 
 
 if __name__ == "__main__":
