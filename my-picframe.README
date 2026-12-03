@@ -1,0 +1,66 @@
+Copy, modify and run my own picframe.
+
+1. create a fork of https://github.com/helgeerbe/picframe
+2. darrenk@salmon:~/bin$ gh repo clone darrenkinley/picframe
+3. darrenk@salmon:~/bin$ cd picframe
+   darrenk@salmon:~/bin/picframe$ git remote add upstream https://github.com/helgeerbe/picframe.git
+   darrenk@salmon:~/bin/picframe$ git remote -v
+   origin	git@github.com:darrenkinley/picframe.git (fetch)
+   origin	git@github.com:darrenkinley/picframe.git (push)
+   upstream	git@github.com:helgeerbe/picframe.git (fetch)
+   upstream	git@github.com:helgeerbe/picframe.git (push)
+
+4. create my own branch and avoid conflicts with the author
+   - add new files instead of editing existing ones
+   - use the project’s own extension points (config.local, .env, custom.css, ... which are made for exactly this)
+   - keep edits to original files minimal and surgical
+
+   darrenk@salmon:~/bin/picframe$ git checkout -b my-picframe
+   Switched to a new branch 'my-picframe'
+
+   darrenk@salmon:~/bin/picframe$ git push -u origin my-picframe
+   Total 0 (delta 0), reused 0 (delta 0), pack-reused 0
+   remote: 
+   remote: Create a pull request for 'my-picframe' on GitHub by visiting:
+   remote:      https://github.com/darrenkinley/picframe/pull/new/my-picframe
+   remote: 
+   To github.com:darrenkinley/picframe.git
+    * [new branch]      my-picframe -> my-picframe
+   branch 'my-picframe' set up to track 'origin/my-picframe'.
+
+5. Modify my own branch
+
+   darrenk@salmon:~/bin/picframe$ git status
+   On branch my-picframe
+   Your branch is up to date with 'origin/my-picframe'.
+   
+   Untracked files:
+     (use "git add <file>..." to include in what will be committed)
+	   my-picframe.README
+
+   Then, commit and push as usual
+   
+   darrenk@salmon:~/bin/picframe$ git commit -m "Added my-picframe.README"
+   darrenk@salmon:~/bin/picframe$ git push
+
+When the original author releases updates
+
+A. Switch to the main branch, download the original author's updates then apply them to my forked main
+
+   darrenk@salmon:~/bin/picframe$ git checkout main
+   darrenk@salmon:~/bin/picframe$ git fetch upstream
+   darrenk@salmon:~/bin/picframe$ git --ff-only upstream/main
+   darrenk@salmon:~/bin/picframe$ git push
+
+   --ff fast-forward and try to merge if necessary
+   --ff-only fast-forward only
+
+B. Switch back to my branch and merge in the original author's updates
+
+   darrenk@salmon:~/bin/picframe$ git checkout my-picframe
+   darrenk@salmon:~/bin/picframe$ git merge main
+   darrenk@salmon:~/bin/picframe$ git push
+
+There is a lot to know about merge so ask Claude.ai for help
+
+git log --oneline --graph --all
