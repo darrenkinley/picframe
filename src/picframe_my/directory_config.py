@@ -46,7 +46,8 @@ def _mat_images(val):
     return _number(val)
 
 
-def _show_text(val):
+def parse_show_text(val):
+    """Returns list of the fields in val, in order"""
     if val is None:
         return []
     if not isinstance(val, str):
@@ -55,12 +56,12 @@ def _show_text(val):
     unknown = [word for word in words if word not in TEXT_KEYS]
     if unknown:
         raise ValueError("unknown: {}".format(" ".join(unknown)))
-    return words
+    return list(dict.fromkeys(words))  # no repeats
 
 
 # also the order in which settings are applied: one_of_n is after shuffle because it turns it off
 PARSERS = {
-    "show_text": _show_text,
+    "show_text": parse_show_text,
     "mat_images": _mat_images,
     "show_clock": _bool,
     "time_delay": lambda val: max(MIN_TIME_DELAY, _number(val)),
@@ -135,6 +136,7 @@ class DirectoryConfig:
     def __init__(self, model, viewer):
         self.__model = model
         self.__viewer = viewer
+        self.current = model.top_directory  # directory of the picture being shown
         self.__lock = threading.RLock()  # select is called from http and mqtt threads
         # both are lists, from the top directory down, of (directory, values in use before entering it)
         self.__playlist_stack = []
@@ -146,6 +148,7 @@ class DirectoryConfig:
             chain = directory_chain(self.__model.top_directory, directory)
             self.__change(self.__display_stack, chain, DISPLAY_KEYS, 0)
             self.__change(self.__playlist_stack, chain, PLAYLIST_KEYS, 0)
+            self.current = directory
 
     def enter(self, directory):
         """Use the display settings for the directory containing the picture about to be shown."""
@@ -159,6 +162,7 @@ class DirectoryConfig:
                     break
                 keep += 1
             self.__change(self.__display_stack, chain, DISPLAY_KEYS, keep)
+            self.current = directory
 
     def __change(self, stack, chain, keys, keep):
         # leave all but the first keep directories then enter the rest of chain
@@ -181,7 +185,7 @@ class DirectoryConfig:
 
     def __get(self, key):
         if key == "show_text":
-            return [txt for txt in TEXT_KEYS if self.__viewer.text_is_on(txt)]
+            return self.__viewer.text_state
         if key == "mat_images":
             return self.__viewer.get_matting_images()
         if key == "show_clock":
@@ -190,9 +194,10 @@ class DirectoryConfig:
 
     def __set(self, key, val):
         if key == "show_text":
-            self.__viewer.set_show_text()  # all off
-            for txt in val:
-                self.__viewer.set_show_text(txt, "ON")
+            if isinstance(val, tuple):  # saved state, rather than from a file
+                self.__viewer.text_state = val
+            else:
+                self.__viewer.set_text_fields(val)
         elif key == "mat_images":
             self.__viewer.set_matting_images(val)
         elif key == "show_clock":

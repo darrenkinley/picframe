@@ -3,7 +3,7 @@ import signal
 import ssl
 import time
 from picframe import controller
-from picframe_my.directory_config import DirectoryConfig
+from picframe_my.directory_config import DirectoryConfig, TEXT_KEYS, parse_show_text
 
 
 # has the same class name as upstream's so that private names, e.g. self.__model, refer to the same attributes
@@ -11,7 +11,47 @@ class Controller(controller.Controller):
 
     def __init__(self, model, viewer):
         super().__init__(model, viewer)
+        self.__viewer.top_directory = model.top_directory
         self.__directory_config = DirectoryConfig(model, viewer)
+
+    def set_show_text(self, txt_key=None, val="ON"):
+        if val is True:  # allow to be called with boolean from httpserver
+            val = "ON"
+        if txt_key is None:  # all off, until restored or one of them is turned on
+            self.__viewer.hide_text = True
+        else:
+            if val == "ON" and self.__viewer.hide_text:  # just show this one
+                self.__viewer.set_show_text()
+                self.__viewer.hide_text = False
+            self.__viewer.set_show_text(txt_key, val)
+        for (side, pic) in enumerate(self.__model.get_current_pics()):
+            if pic is not None:
+                self.__viewer.reset_name_tm(pic, self.paused, side, self.__model.get_current_pics()[1] is not None)
+
+    def restore_show_text(self):
+        # end all off and show the text again. If fields were turned off one at a time use those in the config
+        self.__viewer.hide_text = False
+        if not any(self.text_is_on(key) for key in TEXT_KEYS):
+            for key in TEXT_KEYS:
+                if key in self.__model.get_viewer_config()['show_text'].lower():
+                    self.__viewer.set_show_text(key, "ON")
+        self.refresh_show_text()
+
+    @property
+    def show_text(self):
+        """Text fields being shown, in order, separated by spaces. Empty if all are off"""
+        return "" if self.__viewer.hide_text else " ".join(self.__viewer.get_text_fields())
+
+    @show_text.setter
+    def show_text(self, val):
+        self.__viewer.set_text_fields(parse_show_text(val))  # raises ValueError if val has an unknown field
+        self.__viewer.hide_text = False
+        self.refresh_show_text()
+
+    @property
+    def current_folder(self):
+        """Folder of the picture being shown, for the http interface"""
+        return self.__viewer.get_folder_text(os.path.join(self.__directory_config.current, ""))
 
     @property
     def subdirectory(self):
@@ -20,6 +60,7 @@ class Controller(controller.Controller):
     @subdirectory.setter
     def subdirectory(self, dir):
         self.__model.subdirectory = dir
+        self.__model.clear_block_changes()
         self.__directory_config.select(self.__model.selected_directory)
         self.__model.force_reload()
         if self.__viewer.is_video_playing():
@@ -28,18 +69,60 @@ class Controller(controller.Controller):
             self.__next_tm = 0
 
     @property
-    def one_of_n(self):
-        return self.__model.one_of_n
+    def shuffle(self):
+        return self.__model.get_list_setting("shuffle", self.__directory_config.current)
 
-    @one_of_n.setter
-    def one_of_n(self, val):
-        self.__model.one_of_n = val
+    @shuffle.setter
+    def shuffle(self, val: bool):
+        self.__model.set_list_setting("shuffle", val, self.__directory_config.current)
+        self.__model.force_reload()
         if self.__viewer.is_video_playing():
             self.__viewer.stop_video()
         else:
             self.__next_tm = 0
         if self.__mqtt_config['use_mqtt']:
             self.publish_state()
+
+    @property
+    def one_of_n(self):
+        return self.__model.get_list_setting("one_of_n", self.__directory_config.current)
+
+    @one_of_n.setter
+    def one_of_n(self, val):
+        self.__model.set_list_setting("one_of_n", val, self.__directory_config.current)
+        if self.__viewer.is_video_playing():
+            self.__viewer.stop_video()
+        else:
+            self.__next_tm = 0
+        if self.__mqtt_config['use_mqtt']:
+            self.publish_state()
+
+    @property
+    def location_filter(self):
+        return self.__model.get_list_setting("location_filter", self.__directory_config.current)
+
+    @location_filter.setter
+    def location_filter(self, val):
+        self.__model.set_list_setting("location_filter", val, self.__directory_config.current)
+        if self.__viewer.is_video_playing():
+            self.__viewer.stop_video()
+        else:
+            self.__next_tm = 0
+
+    @property
+    def tags_filter(self):
+        return self.__model.get_list_setting("tags_filter", self.__directory_config.current)
+
+    @tags_filter.setter
+    def tags_filter(self, val):
+        self.__model.set_list_setting("tags_filter", val, self.__directory_config.current)
+        if self.__viewer.is_video_playing():
+            self.__viewer.stop_video()
+        else:
+            self.__next_tm = 0
+
+    def text_is_on(self, txt_key):
+        return not self.__viewer.hide_text and self.__viewer.text_is_on(txt_key)
 
     def loop(self):  # TODO exit loop gracefully and call image_cache.stop()
         # catch ctrl-c

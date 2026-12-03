@@ -1,8 +1,13 @@
 {
  "controller.Controller.__init__": "fa6758fee5c7bf36",
+ "controller.Controller.location_filter": "49160771b35c6953",
  "controller.Controller.loop": "2027af6b81f8db66",
+ "controller.Controller.set_show_text": "77a4293ed6700eb8",
+ "controller.Controller.shuffle": "c84b89f6fb4a7bad",
  "controller.Controller.start": "e0d4fe9464bd6617",
  "controller.Controller.subdirectory": "2209d9cce60dea45",
+ "controller.Controller.tags_filter": "748e12a84cac0325",
+ "controller.Controller.text_is_on": "1158cd90d25ce817",
  "image_cache.ImageCache.__init__": "88694f38436f1472",
  "image_cache.ImageCache.__update_schema": "a3aa49d0ecbe610b",
  "image_cache.ImageCache.query_cache": "b2923c6098a58427",
@@ -18,5 +23,7 @@
  "picframe/html/index.html": "cdaf284d6f0797ca",
  "picframe/html/pf_functions.js": "dcef5da79ce3e2d3",
  "start.main": "e9231de51110450c",
+ "viewer_display.ViewerDisplay.__init__": "c1efc9698c2928a6",
+ "viewer_display.ViewerDisplay.__make_text": "b975183a7b4daa76",
  "viewer_display.ViewerDisplay.get_matting_images": "85835679fb88ae34"
 }

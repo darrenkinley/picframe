@@ -14,6 +14,7 @@ In `configuration.yaml`, all optional:
   randomly chosen picture from each group is shown. New choices are made each time through the list. Can be changed
   by MQTT and http.
 * `http: path:` - set this to the full path of `src/picframe_my/html`, to use its control page.
+* `viewer: show_text:` - the fields are shown in the order given.
 
 ## Directory settings
 

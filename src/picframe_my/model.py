@@ -11,7 +11,8 @@ class Model(model.Model):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.__has_blocks = False  # True if directories below the selected one affect the list
+        self.__blocks = {}  # directories below the selected one with their own settings affecting the list
+        self.__block_changes = {}  # changes made to those since the directory was selected
         self.__one_of_n = 0
         val = self.get_model_config().get('one_of_n', 0)  # might not be in the config file
         try:
@@ -20,7 +21,7 @@ class Model(model.Model):
             self.__logger.warning("Invalid value for config option 'one_of_n': %s. Ignoring it.", val)
 
     def get_next_file(self):
-        if self.__file_index == self.__number_of_files and not self.shuffle and (self.__one_of_n > 1 or self.__has_blocks):
+        if self.__file_index == self.__number_of_files and not self.shuffle and (self.__one_of_n > 1 or self.__blocks):
             self.__reload_files = True  # make new random choices at the end of the list
         return super().get_next_file()
 
@@ -46,13 +47,15 @@ class Model(model.Model):
 
     def __get_files(self):
         directory = self.selected_directory
-        # directories below the selected one with their own settings affecting the list
         blocks = {}
         for folder in self.__folders_below(directory):
             settings = {key: val for key, val in read_settings(folder).items() if key in PLAYLIST_KEYS}
             if settings:
+                if settings.get("one_of_n", 0) > 1:
+                    settings["shuffle"] = False
+                settings.update(self.__block_changes.get(folder, {}))
                 blocks[folder] = settings
-        self.__has_blocks = len(blocks) > 0
+        self.__blocks = blocks
         # local copies as they can be changed from another thread
         self.__file_list = self.__make_list(directory, blocks, dict(self.__where_clauses),
                                             self.shuffle, self.__one_of_n)
@@ -60,6 +63,41 @@ class Model(model.Model):
         self.__file_index = 0
         self.__num_run_through = 0
         self.__reload_files = False
+
+    def __block_chain(self, directory):
+        # settings of directory and its parents, below the selected directory, that have their own. Nearest first
+        selected = self.selected_directory
+        if directory == selected or not is_inside(directory, selected):
+            return []
+        blocks = self.__blocks
+        return [(d, blocks[d]) for d in directory_chain(selected, directory)[:0:-1] if d in blocks]
+
+    def get_list_setting(self, key, directory):
+        """Value of one of PLAYLIST_KEYS in effect for the pictures in directory"""
+        for _, settings in self.__block_chain(directory):
+            if key in settings:
+                return settings[key]
+        return getattr(self, key)
+
+    def set_list_setting(self, key, val, directory):
+        """Change one of PLAYLIST_KEYS where the value for directory comes from, either the selected directory or
+        one below it with its own setting. The latter lasts until a directory is selected"""
+        keys = ("shuffle", "one_of_n") if key in ("shuffle", "one_of_n") else (key,)
+        for owner, settings in self.__block_chain(directory):
+            if any(k in settings for k in keys):
+                if key == "one_of_n":
+                    val = max(0, int(float(val or 0)))
+                change = {key: val}
+                if key == "one_of_n" and val > 1:
+                    change["shuffle"] = False
+                self.__block_changes.setdefault(owner, {}).update(change)
+                settings.update(change)
+                self.__reload_files = True
+                return
+        setattr(self, key, val)
+
+    def clear_block_changes(self):
+        self.__block_changes = {}
 
     def __folders_below(self, directory):
         folders = set()
@@ -101,8 +139,6 @@ class Model(model.Model):
                         child_where[key] = clause
             child_shuffle = settings.get("shuffle", shuffle)
             child_n = settings.get("one_of_n", one_of_n)
-            if settings.get("one_of_n", 0) > 1:
-                child_shuffle = False
             child_list = self.__make_list(child, blocks, child_where, child_shuffle, child_n)
             if child_list:
                 child_lists.append((child, child_list))

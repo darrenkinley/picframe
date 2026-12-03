@@ -4,7 +4,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <meta name="viewport" content="width=device-width, inital-scale=1"/>
 </head>
-    <body onload="setStyle(); createSpans(); refreshData();">
+    <body onload="setStyle(); createSpans(); refreshData(); repeatRefresh();">
         <script type="text/javascript">
             /* widths to use for spans. Other slots in the array could be used for other
              things...
@@ -15,36 +15,50 @@
              fn is a method of controller
              underscores will be replaced by spaces but it's also possible to use
              an alternative "desc":"..." field
+             "section" starts a new section, with a heading, when different from the previous one
+             "group" puts adjacent elements with the same group on one line, with the group as its label
+             "text" is the text field whose state it shows, or "" to show that all are off
+             "width" replaces the usual width for the type of input box
+             "hint" is shown after an input box
             */
             const ids = {
-                "back": {type:"action", fn:"back={}", val:false},
-                "next": {type:"action", fn:"next={}", val:false},
-                "paused": {type:"bool", fn:"setter", val:false},
-                "display_is_on": {type:"bool", fn:"setter", val:false},
-                "shuffle": {type:"bool", fn:"setter", val:false},
-                "one_of_n": {type:"number", fn:"setter", val:0, desc:"one of n"},
-                "text_name": {type:"bool", fn:"set_show_text={\"txt_key\":\"name\",\"val\":$val}", val:false},
-                "text_date": {type:"bool", fn:"set_show_text={\"txt_key\":\"date\",\"val\":$val}", val:false},
-                "text_folder": {type:"bool", fn:"set_show_text={\"txt_key\":\"folder\",\"val\":$val}", val:false},
-                "text_location": {type:"bool", fn:"set_show_text={\"txt_key\":\"location\",\"val\":$val}", val:false},
-                "clear_text": {type:"action", fn:"set_show_text={}", val:false},
-                "refresh_show_text": {type:"action", fn:"refresh_show_text={}", val:false},
+                /* controls which are not settings in configuration.yaml */
+                "back": {section:"controls", type:"action", fn:"back={}", val:false},
+                "next": {section:"controls", type:"action", fn:"next={}", val:false},
+                "paused": {section:"controls", type:"bool", fn:"setter", val:false},
+                "display_is_on": {section:"controls", desc:"display is on", type:"bool", fn:"setter", val:false},
+                "brightness": {section:"controls", type:"number", fn:"setter", val:0},
+                "date_from": {section:"controls", type:"date", fn:"setter", val:0},
+                "date_to": {section:"controls", type:"date", fn:"setter", val:0},
+                "delete": {section:"controls", type:"action", fn:"delete={}", val:false},
+                "purge_files": {section:"controls", type:"action", fn:"purge_files={}", val:false},
+                "stop": {section:"controls", type:"action", fn:"stop={}", val:false},
 
-                "date_from": {type:"date", fn:"setter", val:0},
-                "date_to": {type:"date", fn:"setter", val:0},
-                "fade_time": {type:"number", fn:"setter", val:0},
-                "time_delay": {type:"number", fn:"setter", val:0},
-                "brightness": {type:"number", fn:"setter", val:0},
-                "subdirectory": {type:"text", fn:"setter", val:""},
-                "location_filter": {type:"text", fn:"setter", val:""},
-                "tags_filter": {type:"text", fn:"setter", val:""},
-                "delete": {type:"action", fn:"delete={}", val:false},
-                "purge_files": {type:"action", fn:"purge_files={}", val:false},
-                "stop": {type:"action", fn:"stop={}", val:false},
+                /* settings in the same sections and order as configuration.yaml */
+                "show_text": {section:"viewer", group:"show_text", desc:"", width:45, hint:"shown in this order", type:"text", fn:"setter", val:""},
+                "text_title": {section:"viewer", group:"", desc:"title", text:"title", type:"bool", fn:"set_show_text={\"txt_key\":\"title\",\"val\":$val}", val:false},
+                "text_caption": {section:"viewer", group:"", desc:"caption", text:"caption", type:"bool", fn:"set_show_text={\"txt_key\":\"caption\",\"val\":$val}", val:false},
+                "text_name": {section:"viewer", group:"", desc:"name", text:"name", type:"bool", fn:"set_show_text={\"txt_key\":\"name\",\"val\":$val}", val:false},
+                "text_date": {section:"viewer", group:"", desc:"date", text:"date", type:"bool", fn:"set_show_text={\"txt_key\":\"date\",\"val\":$val}", val:false},
+                "text_location": {section:"viewer", group:"", desc:"location", text:"location", type:"bool", fn:"set_show_text={\"txt_key\":\"location\",\"val\":$val}", val:false},
+                "text_folder": {section:"viewer", group:"", desc:"folder", text:"folder", type:"bool", fn:"set_show_text={\"txt_key\":\"folder\",\"val\":$val}", val:false},
+                "clear_text": {section:"viewer", group:"", desc:"all off", text:"", type:"action", fn:"set_show_text={}", val:false},
+                "restore_show_text": {section:"viewer", group:"", desc:"show again", type:"action", fn:"restore_show_text={}", val:false},
+                "matting_images": {section:"viewer", group:"mat_images", desc:"", hint:"0 = all, 1 = none", type:"number", fn:"setter", val:0},
+                "clock_is_on": {section:"viewer", group:"show_clock", desc:"on", type:"bool", fn:"setter", val:false},
+
+                "subdirectory": {section:"model", group:"subdirectory", desc:"", type:"text", fn:"setter", val:""},
+                "one_of_n": {section:"model", group:"one_of_n", desc:"", hint:"0 or 1 = off", type:"number", fn:"setter", val:0},
+                "time_delay": {section:"model", group:"time_delay", desc:"", hint:"seconds, minimum 5", type:"number", fn:"setter", val:0},
+                "fade_time": {section:"model", group:"fade_time", desc:"", hint:"seconds", type:"number", fn:"setter", val:0},
+                "shuffle": {section:"model", group:"shuffle", desc:"on", type:"bool", fn:"setter", val:false},
+                "location_filter": {section:"model", group:"location_filter", desc:"", type:"text", fn:"setter", val:""},
+                "tags_filter": {section:"model", group:"tags_filter", desc:"", type:"text", fn:"setter", val:""},
                 };
         </script>
         <script type="text/javascript" src="pf_functions.js"></script>
         <h1>Simple Picture Frame page</h1>
+        <p>Settings in use for folder: <strong id="current_folder"></strong></p>
         <div id="spans">
         </div>
         <button id="upload_button" onclick="uploadValues()">UPDATE</button>
