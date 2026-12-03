@@ -15,6 +15,12 @@ In `configuration.yaml`, all optional:
   by MQTT and http.
 * `http: path:` - set this to the full path of `src/picframe_my/html`, to use its control page.
 
+## Directory settings
+
+If a directory in `pic_dir` contains a file called `.picframe_config` the settings in it are used for the pictures in
+it, and below it, instead of its parent's. It can have any of these, without section headings: show_text, mat_images,
+show_clock, time_delay, fade_time, location_filter, tags_filter, shuffle, one_of_n
+
 ## After merging upstream
 
 Run `python -m pytest test`. If `test_my_upstream_unchanged.py` fails, upstream changed code that is replaced, extended

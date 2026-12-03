@@ -2,7 +2,7 @@ import argparse
 import logging
 import sys
 from picframe_my import controller, model
-from picframe import viewer_display
+from picframe_my import viewer_display
 
 
 def main():

@@ -1,5 +1,8 @@
 {
+ "controller.Controller.__init__": "fa6758fee5c7bf36",
+ "controller.Controller.loop": "2027af6b81f8db66",
  "controller.Controller.start": "e0d4fe9464bd6617",
+ "controller.Controller.subdirectory": "2209d9cce60dea45",
  "image_cache.ImageCache.__init__": "88694f38436f1472",
  "image_cache.ImageCache.__update_schema": "a3aa49d0ecbe610b",
  "image_cache.ImageCache.query_cache": "b2923c6098a58427",
@@ -14,5 +17,6 @@
  "model.Model.get_next_file": "887a8f9c9327a6e8",
  "picframe/html/index.html": "cdaf284d6f0797ca",
  "picframe/html/pf_functions.js": "dcef5da79ce3e2d3",
- "start.main": "e9231de51110450c"
+ "start.main": "e9231de51110450c",
+ "viewer_display.ViewerDisplay.get_matting_images": "85835679fb88ae34"
 }
