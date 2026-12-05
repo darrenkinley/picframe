@@ -143,9 +143,11 @@ class Controller(controller.Controller):
 
             tm = time.time()
             pics = None  # get_next_file returns a tuple of two in case paired portraits have been specified
-            if not self.paused and tm > self.__next_tm or self.__force_navigate:
+            # wait for a playing video to finish before taking the next file, unless next or back was pressed
+            if not self.paused and tm > self.__next_tm and not video_extended or self.__force_navigate:
                 self.__next_tm = tm + self.__model.time_delay
                 self.__force_navigate = False
+                video_extended = False  # the viewer stops any video to show the new file
                 pics = self.__model.get_next_file()
                 if pics[0] is None:
                     self.__next_tm = 0  # skip this image file moved or otherwise not on db

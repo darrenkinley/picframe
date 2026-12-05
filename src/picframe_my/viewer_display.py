@@ -3,6 +3,7 @@ import time
 import pi3d  # type: ignore
 from picframe import viewer_display
 from picframe.viewer_display import txt_to_bit
+from picframe_my.video_streamer import VideoStreamer
 from picframe_my.directory_config import TEXT_KEYS, is_inside
 
 
@@ -130,7 +131,31 @@ class ViewerDisplay(viewer_display.ViewerDisplay):
         self.__display.loop_running = check_running
 
     def slideshow_is_running(self, *args, **kwargs):
+        pics = args[0] if args else kwargs.get("pics")
+        if pics is not None and self.is_video_playing():
+            # e.g. next or back pressed. Upstream ignores new pics while a video plays, so stop it first
+            self.stop_video()
         try:
-            return super().slideshow_is_running(*args, **kwargs)
+            result = super().slideshow_is_running(*args, **kwargs)
         except DisplayClosed:  # e.g. by escape key, so nothing can be loaded or drawn
             return (False, False, False)
+        if not result[0] or self.__video_path is None:
+            return result
+        if self.__alpha >= 1.0 and (time.time() > self.__name_tm or all(b is None for b in self.__textblocks)):
+            self.__start_video()
+        # while the video waits for its text, say it's playing so the controller doesn't move on to the next file
+        return (result[0], result[1], True)
+
+    def __start_video(self):
+        """Start the video once its first frame has faded in and the text over it has been shown, as the video
+        covers the text. Upstream also won't start in the last 5s before the next slide, so a video never plays
+        when time_delay <= fade_time + show_text_tm + 5"""
+        if self.__video_streamer is None or not self.__video_streamer.player_alive():
+            self.__video_streamer = VideoStreamer(
+                self.__display_x, self.__display_y,
+                self.__display.width, self.__display.height,
+                self.__video_path, fit_display=self.__video_fit_display
+            )
+        else:
+            self.__video_streamer.play(self.__video_path)
+        self.__video_path = None

@@ -17,6 +17,10 @@ CLASSES = {"model": "Model", "controller": "Controller", "viewer_display": "View
 ALSO = {"image_cache.ImageCache": ["__init__", "query_cache", "__update_schema"],
         "interface_http.InterfaceHttp": ["__init__"],
         "interface_mqtt.InterfaceMQTT": ["publish_state", "__setup_number"],
+        "viewer_display.ViewerDisplay": ["is_video_playing", "stop_video"],
+        "video_streamer.VideoStreamer": ["__init__"],
+        "video_player.VideoPlayer": ["setup"],
+        "video_player": ["main"],
         "start": ["main"]}
 # private attributes that picframe_my adds
 ADDED = {"model": {"__has_blocks", "__blocks", "__block_changes", "__one_of_n"},

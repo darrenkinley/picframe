@@ -24,9 +24,14 @@
  "picframe/html/index.html": "cdaf284d6f0797ca",
  "picframe/html/pf_functions.js": "dcef5da79ce3e2d3",
  "start.main": "e9231de51110450c",
+ "video_player.VideoPlayer.setup": "a99d0fd32c4ea795",
+ "video_player.main": "75e459cbea26d7ae",
+ "video_streamer.VideoStreamer.__init__": "90fd13203669dbc2",
  "viewer_display.ViewerDisplay.__init__": "c1efc9698c2928a6",
  "viewer_display.ViewerDisplay.__make_text": "b975183a7b4daa76",
  "viewer_display.ViewerDisplay.get_matting_images": "85835679fb88ae34",
+ "viewer_display.ViewerDisplay.is_video_playing": "13d6c57020ff37db",
  "viewer_display.ViewerDisplay.slideshow_is_running": "4e2bcbe768c9aa8b",
- "viewer_display.ViewerDisplay.slideshow_start": "21f49bbdb849ccd9"
+ "viewer_display.ViewerDisplay.slideshow_start": "21f49bbdb849ccd9",
+ "viewer_display.ViewerDisplay.stop_video": "83507940325132c1"
 }

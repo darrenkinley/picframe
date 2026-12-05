@@ -20,6 +20,7 @@ def test_closed_display_draws_nothing():
     def start(self):
         self._ViewerDisplay__display = display
     v._ViewerDisplay__tex_load = mock.Mock()
+    v._ViewerDisplay__video_streamer = None
     with mock.patch.object(upstream.ViewerDisplay, "slideshow_start", start):
         v.slideshow_start()
     assert v.slideshow_is_running((mock.Mock(fname="a.jpg"), None)) == (False, False, False)
