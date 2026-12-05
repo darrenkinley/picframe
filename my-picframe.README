@@ -61,6 +61,165 @@ B. Switch back to my branch and merge in the original author's updates
    darrenk@salmon:~/bin/picframe$ git merge main
    darrenk@salmon:~/bin/picframe$ git push
 
-There is a lot to know about merge so ask Claude.ai for help
+There is a lot to know about merge so ask Claude.ai for help.
+Check this out after an update and merge.
 
-git log --oneline --graph --all
+   git log --oneline --graph --all
+
+
+Useful git commands
+
+   git branch backup-dec2 main
+   git clone -q git@github.com:helgeerbe/picframe.git ~/bin/picframe
+   cd ~/bin/picframe
+   git switch -q -c my-picframe origin/main      # at 180368c
+   git config rerere.enabled true
+   git remote add old /home/darrenk/bin/picframe-
+   git fetch -q old
+   
+   git branch -r                              # list remote branches, including old/...
+   git log --oneline old/main                 # see the old commits (swap in the right branch name)
+   git diff origin/main old/main              # see exactly what the old copy changed
+   git cherry-pick <commit-id>                # copy one specific old commit onto my-pic
+
+
+Getting Started Wiki page
+https://github.com/helgeerbe/picframe/wiki/Getting-Started
+
+   - create a Python virtual environment and install required Python packages
+
+   darrenk@salmon:~/bin/picframe$ python3 -m venv .
+   darrenk@salmon:~/bin/picframe$ source bin/activate
+
+   (picframe) darrenk@salmon:~/bin/picframe$ python3 -m pip install -U pip
+   Requirement already satisfied: pip in ./lib/python3.12/site-packages (24.0)
+   Collecting pip
+     Using cached pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+   Using cached pip-26.3-py3-none-any.whl (2.0 MB)
+   Installing collected packages: pip
+     Attempting uninstall: pip
+       Found existing installation: pip 24.0
+       Uninstalling pip-24.0:
+         Successfully uninstalled pip-24.0
+   Successfully installed pip-26.3
+   (picframe) darrenk@salmon:~/bin/picframe$ 
+   
+   (picframe) darrenk@salmon:~/bin/picframe$ python3 -m pip install -e .
+   Obtaining file:///home/darrenk/bin/picframe
+     Installing build dependencies ... done
+     Checking if build backend supports build_editable ... done
+     Getting requirements to build editable ... done
+   Collecting Pillow>=10.2.0 (from picframe==0+untagged.597.gf5d75d1.dirty)
+     Using cached pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+   ...
+   ...
+   Building wheels for collected packages: picframe
+     Building editable for picframe (pyproject.toml) ... done
+     Created wheel for picframe: filename=picframe-0+untagged.597.gf5d75d1.dirty-0.editable-py3-none-any.whl size=4266 sha256=61ce3e0f930a9ff99e5b2d52f90ae3fd9500e43d0b61f1e079631c1323607de2
+     Stored in directory: /tmp/pip-ephem-wheel-cache-cmwxkyhu/wheels/cf/62/e5/4a3e786f49c654d623c4f5cd91b387ef0df60a048136a79192
+   Successfully built picframe
+   Installing collected packages: python-vlc, pysdl2, PyYAML, Pillow, paho-mqtt, numpy, IPTCInfo3, defusedxml, pi3d, pi_heif, ninepatch, picframe
+   Successfully installed IPTCInfo3-2.4.0 Pillow-13.0.0 PyYAML-6.0.4 defusedxml-0.7.1 ninepatch-0.2.0 numpy-2.5.5 paho-mqtt-2.2.0 pi3d-2.55 pi_heif-1.4.0 picframe-0+untagged.597.gf5d75d1.dirty pysdl2-0.9.17 python-vlc-3.0.21203
+
+   - initialize picframe
+
+   (picframe) darrenk@salmon:~/bin/picframe$ picframe -i ~
+   INFO:start.py:starting ['/home/darrenk/bin/picframe/bin/picframe', '-i', '/home/darrenk']
+   This will configure  /home/darrenk/picframe_data/config/configuration.yaml
+   To keep default, just hit enter
+   Enter picture directory [~/Pictures]: 
+   Enter picture directory [~/DeletedPictures]: 
+   Enter locale [en_CA.UTF-8]: 
+   created /home/darrenk/picframe_data
+
+
+What exactly did you do to rebuild picframe
+
+1. Backup (in ~/bin/picframe-backup)
+
+git branch backup-dec2 main, pointing at e54e2b5. Nothing else in that repo was changed.
+
+2. Clone and branch
+
+git clone -q git@github.com:helgeerbe/picframe.git ~/bin/picframe
+cd ~/bin/picframe
+git switch -q -c my-picframe origin/main      # at 180368c
+git config rerere.enabled true
+git remote add backup /home/darrenk/bin/picframe-backup
+git fetch -q backup
+I fetched your backup commits for reference, and did not merge or cherry-pick them.
+
+3. Python environment
+
+python3 -m venv ~/bin/picframe-venv
+~/bin/picframe-venv/bin/pip install -q -e . pytest
+~/bin/picframe-venv/bin/pip install -q pyflakes     # later, to check the code
+The first install also pulled in picframe's dependencies. Upstream's 17 tests passed before I added anything.
+
+---
+The venv's picframe command only runs code from ~/bin/picframe, but the venv itself can run any of your copies.
+
+Why it's tied to ~/bin/picframe: picframe is installed in the venv in editable mode. A file in the venv's packages folder, __editable__.picframe-….pth, contains the path /home/darrenk/bin/picframe/src. That means ~/bin/picframe-venv/bin/picframe always imports the code in ~/bin/picframe/src, whichever directory you start it from.
+
+Using it with another copy (e.g. picframe-backup or picframe.clean):
+
+1. Without changing the install: put the other copy's src first on the module path and run the start module directly:
+PYTHONPATH=~/bin/picframe-backup/src ~/bin/picframe-venv/bin/python -m picframe.start
+   PYTHONPATH entries are searched before the editable path, so that copy's code wins. Add any arguments you normally pass to picframe. -m picframe.start works because start.py has an if __name__ == "__main__" block.
+2. Switch the venv permanently:
+~/bin/picframe-venv/bin/pip install -e ~/bin/picframe-backup
+   This repoints the picframe command at that copy. Running the same command with ~/bin/picframe switches it back.
+
+All the copies can share the venv's dependencies (numpy, pi3d, etc.) as long as their requirements haven't changed between versions.
+---
+
+4. Generate the new package
+
+I wrote a scratch script, /tmp/claude-1000/s/321835300628/scratchpad/gen.py. For each December 2 commit, it wrote src/picframe_my/ as follows:
+- Extracted from your old commits: the new or changed methods in model.py, controller.py and viewer_display.py, with imports and database helper calls adjusted.
+- Copied unchanged: directory_config.py and the two HTML files.
+- Converted: the two ImageCache queries became functions in image_cache.py.
+- Newly written: the __init__ methods, the end-of-list hook in get_next_file, the closed-display handling, the MQTT subclass and __main__.py.
+
+controller.start() was copied whole, so it loads your MQTT class. Subclasses keep upstream's class names so that private attributes line up.
+
+5. Tests and README
+
+- Ported your directory tests by changing imports and helper calls: test_my_directory_config.py
+- Wrote test_my_interface_mqtt.py, test_my_shutdown.py, and test_my_upstream_unchanged.py with its my_upstream_hashes.json
+- Wrote src/picframe_my/README.md
+
+6. First commit attempt failed
+
+Files left from a trial run of all four stages were mixed into stage 1, and the guard test had a wrong assumption about private fields. The script stopped before committing. I fixed the guard, then deleted only files I had just generated:
+rm -rf src/picframe_my test/test_my_directory_config.py test/my_upstream_hashes.json
+
+7. Build four commits
+
+For each stage I ran the generator, wrote the README, refreshed the hashes, ran my tests and pyflakes, then ran git add and git commit. This made 5668efa, 5a6b592, 3088ee3 and bb2c66d. The shutdown tests were added at stage 4. Commits use your existing Git identity, plus the Claude co-author line.
+
+8. Verify
+
+- Ran the full suite: 48 passed
+- Confirmed that only added files differ from origin/main
+- Did trial merges with origin/dev and old/main using git merge-tree, which doesn't touch the branch or working files: 0 conflicts
+- Altered upstream code in a scratch copy to confirm the guard fails
+- Extracted your old code to scratch and compared it with the new code: identical output
+- Ran python -m picframe_my -h
+
+I didn't run the app on a display, serve the control page or push anything.
+
+9. Afterwards, at your request
+
+Two lines in ~/picframe_data/config/configuration.yaml: the HTTP path, then use_http: True. These are outside the clone and not in Git.
+
+To see the result yourself:
+cd ~/bin/picframe
+git log --stat origin/main..my-picframe
+
+Sautéed for 13s · done 4:44 p.m.
+
+recap: Your December 2 changes are rebuilt conflict-free on the my-picframe branch in ~/bin/picframe, with the control page enabled in your configuration. Next, run ~/bin/picframe-venv/bin/python -m picframe_my and test it on the real frame. (turn off recaps in /config)
+
+
+~/bin/picframe-venv/bin/python -m picframe_my
