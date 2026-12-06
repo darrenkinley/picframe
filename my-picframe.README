@@ -196,11 +196,11 @@ rm -rf src/picframe_my test/test_my_directory_config.py test/my_upstream_hashes.
 
 7. Build four commits
 
-For each stage I ran the generator, wrote the README, refreshed the hashes, ran my tests and pyflakes, then ran git add and git commit. This made 5668efa, 5a6b592, 3088ee3 and bb2c66d. The shutdown tests were added at stage 4. Commits use your existing Git identity, plus the Claude co-author line.
+For each stage I ran the generator, wrote the README, refreshed the hashes, ran my tests and pyflakes, then ran git add and git commit. This made 12488d4, f672ad8, eb267a0 and 4446dde (originally 5668efa, 5a6b592, 3088ee3 and bb2c66d, renumbered when they were rebased onto f5d75d1 on December 5). The shutdown tests were added at stage 4. Commits use your existing Git identity, plus the Claude co-author line.
 
 8. Verify
 
-- Ran the full suite: 48 passed
+- Ran the full suite: 48 passed (60 now, after the video tests were added)
 - Confirmed that only added files differ from origin/main
 - Did trial merges with origin/dev and old/main using git merge-tree, which doesn't touch the branch or working files: 0 conflicts
 - Altered upstream code in a scratch copy to confirm the guard fails
